@@ -31,8 +31,7 @@ namespace Generator_Spisu
         public MainWindow()
         {
             InitializeComponent();
-   /*         ProductList.ProductAdded += HandleProductAdded;
-            LegacyDataInsertSlice.ProductEdited += HandleProductEdited;*/
+ 
 
             AttributeList.SetAttributesFromSettings();
             InitializeUserControls();
@@ -43,29 +42,6 @@ namespace Generator_Spisu
         {
 
         }
-
-   /*     private void HandleProductAdded(object sender, ProductAddedEventArgs e)
-        {
-            DataSlicePanel.Controls.Add(new LegacyDataSlice(e.Product));
-        }*/
-
-
-
-       /* private void HandleProductEdited(object sender, ProductEditedEventArgs e)
-        {
-            foreach (Control control in DataSlicePanel.Controls)
-            {
-                if (control is LegacyDataSlice)
-                {
-                    LegacyDataSlice dataSlice = (LegacyDataSlice)control;
-                    if (dataSlice.GetProduct().Id == e.Product.Id)
-                    {
-                        dataSlice.UpdateProduct(e.Product);
-                        return;
-                    }
-                }
-            }
-        }*/
 
 
         private void SaveButton_Click(object sender, EventArgs e)
@@ -280,9 +256,40 @@ namespace Generator_Spisu
         private void InitializeUserControls()
         {
 
+            List<ProductAttribute> attributes = AttributeList.GetAttributes();
+
+            List<AttributeSingleForm> controls = AttributeSingleForm.SingleFormsFactory(attributes);
+
+            foreach (AttributeSingleForm control in controls)
+            {
+                
+                this.AttributesPanel.Controls.Add(control);
+               
+            }
 
         }
 
+        private void ConfirmButton_Click(object sender, EventArgs e)
+        {
+
+            DynamicProduct product = CreateProduct();
+
+            ProductList.AddProductToList(product);
+        }
+
+        private DynamicProduct CreateProduct()
+        {
+           Dictionary<ProductAttribute, string> attributes = new Dictionary<ProductAttribute, string>();
+
+            foreach (AttributeSingleForm control in AttributesPanel.Controls)
+            {
+                attributes.Add(control.GetProductAttribute(), control.GetControlValue());
+            }
+
+            return  new DynamicProduct(attributes);
+
+            
+        }
 
     }
 }
