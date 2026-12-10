@@ -55,7 +55,10 @@ def sample_contract() -> dict[str, object]:
         "limits_memory_reservation": "128m",
         "limits_cpus": "1",
         "limits_cpu_shares": 1024,
-        "custom_docker_run_options": "--cap-drop=ALL --init",
+        "custom_docker_run_options": (
+            "--cap-drop=ALL --init --pids-limit=128 --security-opt=no-new-privileges:true "
+            "--read-only --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"
+        ),
         "settings": {
             "connect_to_docker_network": False,
             "docker_images_to_keep": 2,
