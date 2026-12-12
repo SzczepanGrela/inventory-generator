@@ -94,7 +94,7 @@ The application state (products, configuration, translations) is fully maintaine
 ## Deployment & Release Architecture
 
 Inventory Generator follows the immutable container deployment pattern:
-- **Base Image**: Hardened Debian base (`mcr.microsoft.com/dotnet/aspnet:10.0`) with updated system packages and curl probe.
+- **Base Image**: Digest-pinned ASP.NET Core image on Ubuntu 24.04 LTS with system package updates and a curl health probe.
 - **Runtime Constraints**: Runs as non-root user (`UID 1654`), with `--cap-drop ALL --init`, memory capped at 512MB (128MB reservation), and 1 CPU.
 - **Coolify CD**: Automated deployment through Coolify REST API via `.github/workflows/deploy.yml` and `infra/coolify_release.py`.
 - **Artifact Verification**: Deploys only verified, tested, and attested GHCR image digests (`gh attestation verify`).
@@ -242,7 +242,7 @@ Stan aplikacji (produkty, konfiguracja, tłumaczenia) jest w pełni utrzymywany 
 ## Architektura Wdrażania i Wydania
 
 Aplikacja wdrażana jest według wzorca niezmiennego kontenera (immutable container):
-- **Obraz bazowy**: Zabezpieczony Debian (`mcr.microsoft.com/dotnet/aspnet:10.0`) z zaktualizowanymi pakietami i sondą curl.
+- **Obraz bazowy**: Obraz ASP.NET Core na Ubuntu 24.04 LTS z przypiętym digestem, aktualizacjami pakietów i healthcheckiem curl.
 - **Ograniczenia środowiska**: Kontener uruchamiany jako non-root (`UID 1654`), z opcjami `--cap-drop ALL --init`, limitem pamięci 512MB (rezerwacja 128MB) oraz 1 vCPU.
 - **Coolify CD**: Automatyzacja wydania przez prywatne API Coolify za pośrednictwem workflow `.github/workflows/deploy.yml` i skryptu `infra/coolify_release.py`.
 - **Weryfikacja poświadczeń**: Wdrażane są wyłącznie poświadczone i przetestowane digesty z GHCR (`gh attestation verify`).
