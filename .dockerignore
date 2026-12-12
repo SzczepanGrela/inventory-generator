@@ -6,3 +6,6 @@
 **/obj
 Tests
 README.md
+**/.env
+**/.env.*
+**/TestResults
