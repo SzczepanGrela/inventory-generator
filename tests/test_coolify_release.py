@@ -55,7 +55,10 @@ def sample_contract() -> dict[str, object]:
         "limits_memory_reservation": "128m",
         "limits_cpus": "1",
         "limits_cpu_shares": 1024,
-        "custom_docker_run_options": "--cap-drop=ALL --init",
+        "custom_docker_run_options": (
+            "--cap-drop=ALL --init --pids-limit=128 --security-opt=no-new-privileges:true "
+            "--read-only --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"
+        ),
         "settings": {
             "connect_to_docker_network": False,
             "docker_images_to_keep": 2,
@@ -150,6 +153,19 @@ class TestCoolifyRelease(unittest.TestCase):
         with self.assertRaises(release.ReleaseError) as ctx:
             release.verify_application(app, sample_contract(), APPLICATION_UUID)
         self.assertIn("limits_memory", str(ctx.exception))
+
+    def test_contract_drift_does_not_log_command_or_label_values(self):
+        app = sample_contract() | {
+            "uuid": APPLICATION_UUID,
+            "health_check_command": "check --token redacted-health-value",
+            "custom_labels": "redacted-proxy-value",
+        }
+        with self.assertRaises(release.ReleaseError) as ctx:
+            release.verify_application(app, sample_contract(), APPLICATION_UUID)
+        self.assertIn("health_check_command", str(ctx.exception))
+        self.assertIn("custom_labels", str(ctx.exception))
+        self.assertNotIn("redacted-health-value", str(ctx.exception))
+        self.assertNotIn("redacted-proxy-value", str(ctx.exception))
 
     @patch.dict(os.environ, {"COOLIFY_TOKEN": "test-token"})
     @patch("infra.coolify_release.verify_image_revision")
