@@ -1145,7 +1145,7 @@ try {
   // Verify error toast appears
   await page.waitForSelector(".toast-error");
   const errToastText = await page.locator(".toast-error .toast-message").last().textContent();
-  assert(errToastText.includes("Export error:"), `Expected export error toast, got: "${errToastText}"`);
+  assert(/Export error:|Błąd eksportu:/.test(errToastText), `Expected export error toast, got: "${errToastText}"`);
 
   // Verify application state and localStorage remain intact
   const prodsAfterNetErr = await page.evaluate(() => localStorage.getItem("inventory_project") || localStorage.getItem("inventory_products"));
@@ -1155,6 +1155,56 @@ try {
   await page.click("#modal-close-btn");
   await page.waitForSelector("#preview-modal", { state: "hidden" });
   console.log("✓ Test 12 passed.");
+
+  console.log("Checking public pages and mobile keyboard export...");
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const missing = await mobile.goto(`${baseUrl}/missing-inventory-page`);
+  assert.strictEqual(missing.status(), 404, "The browser error page must preserve HTTP 404");
+  assert(await mobile.getByRole("heading", { name: /404/ }).isVisible(), "A missing page must explain what happened");
+  await mobile.getByRole("link", { name: /Back to Inventory/ }).click();
+  await mobile.waitForFunction(() => localStorage.getItem("inventory_project") !== null);
+  await mobile.locator("#empty-add-product-btn").waitFor();
+  assert(!await mobile.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    "The inventory must fit a narrow viewport");
+
+  const api404 = await mobile.request.get(`${baseUrl}/api/does-not-exist`, { headers: { Accept: "text/html" } });
+  const asset404 = await mobile.request.get(`${baseUrl}/css/missing-style.css`, { headers: { Accept: "text/css" } });
+  for (const response of [api404, asset404]) {
+    assert.strictEqual(response.status(), 404);
+    assert(!(await response.text()).includes("Back to Inventory"), "API and asset errors must not return the browser page");
+  }
+
+  await mobile.bringToFront();
+  await mobile.keyboard.press("Tab");
+  assert(await mobile.locator(".skip-link").evaluate((link) => link === document.activeElement),
+    "The first Tab must reach the shortcut to inventory");
+  await mobile.keyboard.press("Enter");
+  assert(await mobile.locator("#inventory-content").evaluate((main) => main === document.activeElement),
+    "The skip link must move focus to inventory");
+  await mobile.keyboard.press("Tab");
+  assert(await mobile.locator("#open-product-modal-btn").evaluate((button) => button === document.activeElement),
+    "The next Tab after skipping the toolbar must reach the add-product action");
+  await mobile.keyboard.press("Enter");
+  await mobile.waitForSelector("#product-modal:not(.hide)");
+  for (const input of await mobile.locator("#dynamic-fields-container input").all()) {
+    await input.fill((await input.getAttribute("type")) === "number" ? "10" : "Keyboard test item");
+  }
+  await mobile.locator("#submit-product-btn").press("Enter");
+  await mobile.waitForSelector("#product-modal", { state: "hidden" });
+  assert((await mobile.locator("#inventory-tbody").textContent()).includes("Keyboard test item"),
+    "The submitted product must appear in inventory");
+
+  await mobile.locator("#export-dropdown-btn").press("Enter");
+  await mobile.locator("#export-csv-btn").press("Enter");
+  const downloadPromise = mobile.waitForEvent("download");
+  await mobile.locator("#modal-download-btn").press("Enter");
+  const download = await downloadPromise;
+  assert(download.suggestedFilename().endsWith(".csv"), "The mobile keyboard flow must download CSV");
+
+  await mobile.getByRole("link", { name: /Privacy|Prywatność/ }).click();
+  assert(await mobile.getByRole("heading", { name: "Privacy and data", exact: true }).isVisible(),
+    "The privacy link must open the bilingual information page");
+  await mobile.close();
 
   console.log("\n=========================================");
   console.log("All browser end-to-end tests passed successfully!");
