@@ -72,6 +72,8 @@ jobs:
           load: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
           provenance: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'mode=max' || 'false' }}
           sbom: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          # Refresh the Ubuntu packages in the runtime image on every CI build.
+          no-cache-filters: final
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Select the exact tested image
