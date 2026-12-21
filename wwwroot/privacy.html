@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Jak Generator Spisów zapisuje projekty i przetwarza dane podczas eksportu.">
+  <title>Prywatność i dane – Generator Spisów</title>
+  <link rel="canonical" href="https://inventory-generator.grela.dev/privacy">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="info-page">
+    <article class="panel panel-body info-content">
+      <nav class="info-nav" aria-label="Nawigacja po stronie">
+        <a href="/">Wróć do generatora</a>
+        <a href="#english" lang="en">English</a>
+      </nav>
+      <h1>Prywatność i dane</h1>
+      <h2>Projekt w przeglądarce</h2>
+      <p>Generator działa bez konta. Tabela i ustawienia kolumn są zapisywane w pamięci lokalnej przeglądarki. Wgranie lub zapis projektu jako pliku JSON odbywa się w przeglądarce. Zachowaj plik JSON, jeśli chcesz przenieść projekt na inne urządzenie lub wyczyścić dane witryny.</p>
+      <p>Ciasteczka aplikacji zapamiętują język, motyw i stan edycji przez maksymalnie rok od zapisu. Projekt i ustawienia można usunąć, czyszcząc dane witryny w ustawieniach przeglądarki.</p>
+      <h2>Eksport i logi</h2>
+      <p>Po wybraniu pobrania raportu DOCX, CSV lub HTML przeglądarka wysyła tabelę i definicje kolumn do serwera. Serwer generuje plik w pamięci i odsyła go do pobrania. Aplikacja nie zapisuje na serwerze kopii projektu ani gotowego raportu.</p>
+      <p>Logi eksportu mogą zawierać adres IP, format, liczbę wierszy i kolumn, wynik oraz czas operacji. Pomagają obsługiwać błędy i limity ruchu. Aplikacja nie zapisuje w logach treści tabeli. Logi aplikacji są rotowane według rozmiaru.</p>
+      <h2>Dostawcy techniczni</h2>
+      <p>Ruch do serwisu przechodzi przez Cloudflare. Strona generatora pobiera font z Google Fonts oraz arkusz ikon z cdnjs. Te połączenia przekazują dostawcom dane techniczne żądania, ale nie zawartość spisu.</p>
+      <section id="english" lang="en">
+        <h2>Privacy and data</h2>
+        <p>Inventory Generator works without an account. The table and column settings are saved in your browser’s local storage. JSON project import and download run locally. Keep a JSON copy before clearing site data or switching devices.</p>
+        <p>The app’s cookies remember language, theme and edit state for up to a year after they are set. Clear this site’s data in your browser to remove your saved project and preferences.</p>
+        <p>Downloading a DOCX, CSV or HTML report sends the table and column definitions to the server. It builds and returns the report in memory, without keeping a server-side copy of the project or report. Export logs may record the IP address, format, row and column counts, outcome and duration for troubleshooting and rate limits. The application does not log table contents. Application logs are rotated by size.</p>
+        <p>Traffic passes through Cloudflare. The generator loads fonts from Google Fonts and icons from cdnjs. Those providers receive technical request data, without your inventory contents.</p>
+        <a href="/">Back to Inventory Generator</a>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

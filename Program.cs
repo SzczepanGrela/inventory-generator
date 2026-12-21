@@ -148,6 +148,35 @@ app.Use(async (context, next) =>
 app.UseCors();
 app.UseRateLimiter();
 
+app.UseStatusCodePages(async statusContext =>
+{
+    var context = statusContext.HttpContext;
+    var request = context.Request;
+    if (context.Response.StatusCode != StatusCodes.Status404NotFound ||
+        (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)) ||
+        request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+    {
+        return;
+    }
+
+    context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers.Vary = "Accept";
+    if (request.GetTypedHeaders().Accept?.Any(value =>
+            value.Quality != 0 &&
+            string.Equals(value.MediaType.Value, "text/html", StringComparison.OrdinalIgnoreCase)) != true)
+    {
+        return;
+    }
+
+    var page = app.Environment.WebRootFileProvider.GetFileInfo("404.html");
+    context.Response.ContentType = "text/html; charset=utf-8";
+    context.Response.ContentLength = page.Length;
+    if (HttpMethods.IsGet(request.Method))
+    {
+        await context.Response.SendFileAsync(page, context.RequestAborted);
+    }
+});
+
 // Early rejection of request bodies exceeding 2MB before deserialization
 app.Use(async (context, next) =>
 {
@@ -188,6 +217,10 @@ app.Use(async (context, next) =>
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+app.MapMethods("/privacy", [HttpMethods.Get, HttpMethods.Head], () => Results.File(
+    app.Environment.WebRootFileProvider.GetFileInfo("privacy.html").CreateReadStream(),
+    "text/html; charset=utf-8"));
 
 // Health Endpoint
 app.MapGet("/api/health", () => Results.Ok(new

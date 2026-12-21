@@ -167,6 +167,11 @@ function closeProductModal() {
 
 // Setup Event Listeners
 function setupEventListeners() {
+  document.querySelector('.skip-link').addEventListener('click', (event) => {
+    event.preventDefault();
+    document.getElementById('inventory-content').focus();
+  });
+
   // Global modal keyboard handling: Escape to close, Tab to trap focus
   document.addEventListener('keydown', (e) => {
     if (!activeModal) return;
@@ -1317,6 +1322,7 @@ function closePreviewModal() {
 }
 
 let rateLimitTimer = null;
+let exportInProgress = false;
 
 function showRateLimitToast(detail, waitSeconds) {
   if (rateLimitTimer) clearInterval(rateLimitTimer);
@@ -1361,9 +1367,11 @@ function showRateLimitToast(detail, waitSeconds) {
 }
 
 async function executeDownload() {
-  if (!appState.currentExportFormat) return;
+  if (!appState.currentExportFormat || exportInProgress || rateLimitTimer) return;
 
   const format = appState.currentExportFormat;
+  exportInProgress = true;
+  elements.modalDownloadBtn.disabled = true;
   showToast(getTranslation('toast_export_start'), 'info');
 
   try {
@@ -1382,7 +1390,7 @@ async function executeDownload() {
       const retryAfter = response.headers.get('Retry-After');
       const waitSeconds = parseInt(retryAfter, 10) || 1;
       const problem = await response.json().catch(() => null);
-      const detail = problem?.detail || 'Zbyt wiele żądań eksportu.';
+      const detail = problem?.detail || getTranslation('toast_export_rate_limit');
       showRateLimitToast(detail, waitSeconds);
       return;
     }
@@ -1408,8 +1416,13 @@ async function executeDownload() {
     URL.revokeObjectURL(downloadUrl);
     closePreviewModal();
   } catch (error) {
-    showToast(`Export error: ${error.message}`, 'error');
+    showToast(`${getTranslation('toast_export_error')} ${getTranslation('toast_export_retry')}`, 'error');
     console.error(error);
+  } finally {
+    exportInProgress = false;
+    if (!rateLimitTimer) {
+      elements.modalDownloadBtn.disabled = false;
+    }
   }
 }
 
