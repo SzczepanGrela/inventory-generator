@@ -107,6 +107,67 @@ body {
 }
 
 /* Layout Container */
+.skip-link {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(calc(-100% - 1rem));
+  z-index: 100;
+  padding: 0.6rem 0.9rem;
+  background: var(--glass-bg);
+  color: var(--text-primary);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.app-footer {
+  margin-top: auto;
+  padding: 0.25rem 0.5rem;
+  text-align: center;
+}
+
+.app-footer a, .info-content a:not(.btn) {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.info-page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 5vw, 4rem) 1rem;
+}
+
+.info-content {
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+}
+
+.info-content h1, .info-content h2, .info-content p {
+  margin-block: 0.65rem;
+}
+
+.info-content .btn {
+  margin-top: 0.5rem;
+  width: fit-content;
+  flex-wrap: wrap;
+  white-space: normal;
+  text-decoration: none;
+}
+
+.info-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+#english {
+  margin-top: 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--panel-border);
+}
+
 .app-container {
   max-width: 1440px;
   margin: 0 auto;
