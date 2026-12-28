@@ -8,6 +8,8 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using FluentAssertions;
+using InventoryGenerator.IntegrationTests.Api;
+using InventoryGenerator.Api.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -22,6 +24,43 @@ namespace InventoryGenerator.IntegrationTests
         public ExportValidationLoggingTests(WebApplicationFactory<Program> factory)
         {
             _factory = factory;
+        }
+
+        [Fact]
+        public async Task ExportLogs_ShouldRecordRequestIdWithoutClientIp()
+        {
+            var logSink = new TestLogSink();
+            using var factory = _factory.WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureLogging(logging => logging.AddProvider(new TestLoggerProvider(logSink)));
+                builder.ConfigureServices(services =>
+                {
+                    services.AddSingleton<IStartupFilter, ExportEndpointTests.TestRemoteIpStartupFilter>();
+                    services.AddSingleton(new ExportRateLimiter(
+                        sharedCapacity: 1,
+                        utcNowProvider: () => DateTime.UnixEpoch));
+                });
+            });
+
+            const string address = "203.0.113.42";
+            const string payload = """
+                {"attributes":[{"name":"Item","type":0}],"products":[{"id":1,"attributes":{"Item":"Test item"}}]}
+                """;
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Test-Remote-IP", address);
+
+            using var successful = await client.PostAsync("/api/export/csv", new StringContent(payload, Encoding.UTF8, "application/json"));
+            successful.StatusCode.Should().Be(HttpStatusCode.OK);
+
+            using var limited = await client.PostAsync("/api/export/csv", new StringContent(payload, Encoding.UTF8, "application/json"));
+            limited.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+            (limited.Headers.RetryAfter?.Delta).Should().BeGreaterThan(TimeSpan.Zero);
+
+            var logs = logSink.Logs.ToArray();
+            logs.Should().NotContain(entry => entry.Contains(address));
+            logs.Should().NotContain(entry => entry.Contains("ClientIp"));
+            logs.Should().Contain(entry => entry.Contains("Export completed") && entry.Contains("RequestId="));
+            logs.Should().Contain(entry => entry.Contains("Rate limit exceeded") && entry.Contains("RequestId="));
         }
 
         [Fact]
