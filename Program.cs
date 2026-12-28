@@ -267,12 +267,12 @@ app.MapPost("/api/export/{format}", async (
     }
 
     // Rate limiting: shared client budget + format cost
-    var clientIp = GetRateLimitPartitionKey(context);
-    var rateLimitResult = rateLimiter.CheckAndConsume(clientIp, normalizedFormat);
+    var requestId = context.TraceIdentifier;
+    var rateLimitResult = rateLimiter.CheckAndConsume(GetRateLimitPartitionKey(context), normalizedFormat);
     if (!rateLimitResult.Allowed)
     {
-        logger.LogWarning("Rate limit exceeded for client {ClientIp} on format {Format}. WaitSeconds: {RetryAfter}",
-            clientIp, normalizedFormat, rateLimitResult.RetryAfterSeconds);
+        logger.LogWarning("Rate limit exceeded: RequestId={RequestId}, Format={Format}, WaitSeconds={RetryAfter}",
+            requestId, normalizedFormat, rateLimitResult.RetryAfterSeconds);
         context.Response.Headers.RetryAfter = rateLimitResult.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
         return Results.Problem(
             statusCode: StatusCodes.Status429TooManyRequests,
@@ -283,8 +283,8 @@ app.MapPost("/api/export/{format}", async (
     var validationResult = PayloadValidator.ValidatePayload(payload);
     if (!validationResult.IsValid)
     {
-        logger.LogWarning("Export payload validation rejected. ClientIp: {ClientIp}, Format: {Format}, ErrorCode: {ErrorCode}, Columns: {ColumnsCount}, Rows: {RowsCount}",
-            clientIp, normalizedFormat, validationResult.ErrorCode, validationResult.ColumnsCount, validationResult.RowsCount);
+        logger.LogWarning("Export payload validation rejected: RequestId={RequestId}, Format={Format}, ErrorCode={ErrorCode}, Columns={ColumnsCount}, Rows={RowsCount}",
+            requestId, normalizedFormat, validationResult.ErrorCode, validationResult.ColumnsCount, validationResult.RowsCount);
         return Results.BadRequest(new { error = validationResult.ErrorMessage, code = validationResult.ErrorCode });
     }
 
@@ -292,7 +292,7 @@ app.MapPost("/api/export/{format}", async (
     bool slotAcquired = await rateLimiter.TryAcquireConcurrencySlotAsync(TimeSpan.Zero);
     if (!slotAcquired)
     {
-        logger.LogWarning("Export concurrency limit reached for client {ClientIp} on format {Format}", clientIp, normalizedFormat);
+        logger.LogWarning("Export concurrency limit reached: RequestId={RequestId}, Format={Format}", requestId, normalizedFormat);
         context.Response.Headers.RetryAfter = "1";
         return Results.Problem(
             statusCode: StatusCodes.Status429TooManyRequests,
@@ -325,15 +325,16 @@ app.MapPost("/api/export/{format}", async (
         sw.Stop();
 
         logger.LogInformation(
-            "Export completed: Format={Format}, ClientIp={ClientIp}, DurationMs={DurationMs}, Rows={Rows}, Columns={Columns}, OutputBytes={OutputBytes}",
-            normalizedFormat, clientIp, sw.ElapsedMilliseconds, payload.Products.Count, payload.Attributes.Count, fileBytes.Length);
+            "Export completed: RequestId={RequestId}, Format={Format}, DurationMs={DurationMs}, Rows={Rows}, Columns={Columns}, OutputBytes={OutputBytes}",
+            requestId, normalizedFormat, sw.ElapsedMilliseconds, payload.Products.Count, payload.Attributes.Count, fileBytes.Length);
 
         var fileName = $"inventory_{DateTime.UtcNow:yyyyMMdd_HHmmss}.{normalizedFormat}";
         return Results.File(fileBytes, contentType, fileName);
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Failed to generate {Format} document for client {ClientIp}", normalizedFormat, clientIp);
+        logger.LogError("Export generation failed: RequestId={RequestId}, Format={Format}, ExceptionType={ExceptionType}",
+            requestId, normalizedFormat, ex.GetType().Name);
         return Results.Problem(
             statusCode: StatusCodes.Status500InternalServerError,
             detail: "Failed to generate document.");

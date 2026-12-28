@@ -275,7 +275,7 @@ namespace InventoryGenerator.IntegrationTests.Api
             };
         }
 
-        private sealed class TestRemoteIpStartupFilter : IStartupFilter
+        internal sealed class TestRemoteIpStartupFilter : IStartupFilter
         {
             public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
             {
