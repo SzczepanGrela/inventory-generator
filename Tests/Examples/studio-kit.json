@@ -1,0 +1,17 @@
+{
+  "attributes": [
+    { "name": "Equipment", "type": "String", "canBeEmpty": false, "columnWidth": 1800, "isBold": true },
+    { "name": "Category", "type": "Enum", "enumValues": ["Camera", "Lighting", "Audio", "Grip"], "canBeEmpty": false, "columnWidth": 950 },
+    { "name": "Packed", "type": "Int", "canBeEmpty": false, "columnWidth": 700 },
+    { "name": "Case", "type": "String", "canBeEmpty": false, "columnWidth": 850 },
+    { "name": "Notes", "type": "String", "canBeEmpty": true, "columnWidth": 1750 }
+  ],
+  "products": [
+    { "id": 1, "attributes": { "Equipment": "Mirrorless camera", "Category": "Camera", "Packed": 2, "Case": "A1", "Notes": "Łódź studio" } },
+    { "id": 2, "attributes": { "Equipment": "5\" field monitor", "Category": "Camera", "Packed": 1, "Case": "A1", "Notes": "HDMI; spare battery" } },
+    { "id": 3, "attributes": { "Equipment": "LED panel", "Category": "Lighting", "Packed": 3, "Case": "B1", "Notes": "Diffusers & grids" } },
+    { "id": 4, "attributes": { "Equipment": "Wireless mic", "Category": "Audio", "Packed": 2, "Case": "C1", "Notes": "Channels 1 and 2" } },
+    { "id": 5, "attributes": { "Equipment": "Boom pole", "Category": "Audio", "Packed": 1, "Case": "C2", "Notes": "" } },
+    { "id": 6, "attributes": { "Equipment": "Light stand", "Category": "Grip", "Packed": 3, "Case": "D1", "Notes": "Bag with shoulder strap" } }
+  ]
+}
