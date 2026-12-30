@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import nodeAssert from "node:assert";
@@ -458,23 +459,19 @@ try {
   const preservedProds = await page.evaluate(() => localStorage.getItem("inventory_project") || localStorage.getItem("inventory_products"));
   assert(preservedProds.includes("PreservedValue"), "Failed file import must not overwrite or modify existing stored project");
 
-  // Verify valid JSON file import updates storage and UI
-  const validJsonFileContent = JSON.stringify({
-    attributes: [{ name: "ImportedCol", type: "String", columnWidth: 1000, canBeEmpty: true, isBold: false }],
-    products: [{ id: 101, attributes: { ImportedCol: "ImportedItemValue" } }]
-  });
-
+  // Exercise the same project a reader downloads from the case study.
+  const example = await readFile(new URL("../../Tests/Examples/studio-kit.json", import.meta.url));
+  const { attributes, products } = JSON.parse(example);
   await page.setInputFiles("#import-json-file", {
-    name: "valid_import.json",
+    name: "studio-kit.json",
     mimeType: "application/json",
-    buffer: Buffer.from(validJsonFileContent)
+    buffer: example
   });
-
-  await page.waitForTimeout(300);
-  const validStored = await page.evaluate(() => localStorage.getItem("inventory_project") || localStorage.getItem("inventory_products"));
-  assert(validStored.includes("ImportedItemValue"), "Valid JSON import must successfully update stored products");
-  const tableWithImport = await page.textContent("#inventory-tbody");
-  assert(tableWithImport.includes("ImportedItemValue"), "Valid JSON import must update table DOM");
+  await page.locator("#inventory-tbody tr").nth(products.length - 1).waitFor();
+  const validStored = await page.evaluate(() => localStorage.getItem("inventory_project"));
+  assert.deepStrictEqual(JSON.parse(validStored).products, products);
+  assert.strictEqual(await page.locator("#inventory-tbody tr").count(), products.length);
+  assert((await page.textContent("#inventory-tbody")).includes("Łódź studio"), "Imported Unicode text must be visible");
 
   // 7D: Failed default-template fetch during reset does not clear recovery
   console.log("Subtest 7D: Failed default template fetch during reset preserves recovery state...");
@@ -962,7 +959,10 @@ try {
     csvChunks.push(chunk);
   }
   const csvText = Buffer.concat(csvChunks).toString("utf-8");
-  assert(csvText.includes("ImportedCol") && csvText.includes("ImportedItemValue"), "CSV export must contain exported column and row data");
+  const csvLines = csvText.trimEnd().split(/\r?\n/);
+  assert.strictEqual(csvLines.length, products.length + 1);
+  assert.strictEqual(csvLines[0], "\uFEFFEquipment;Category;Packed;Case;Notes");
+  assert.strictEqual(csvLines[2], '"5"" field monitor";Camera;1;A1;"HDMI; spare battery"');
   await page.waitForSelector("#preview-modal", { state: "hidden" });
 
   // 8B: Export DOCX download
@@ -999,7 +999,12 @@ try {
     htmlChunks.push(chunk);
   }
   const htmlText = Buffer.concat(htmlChunks).toString("utf-8");
-  assert(htmlText.includes("ImportedCol") && htmlText.includes("ImportedItemValue"), "HTML export must contain table headers and rows");
+  const htmlRows = await page.evaluate(text => {
+    const report = new DOMParser().parseFromString(text, "text/html");
+    return Array.from(report.querySelectorAll("tr"), row => Array.from(row.cells, cell => cell.textContent));
+  }, htmlText);
+  const columns = attributes.map(a => a.name);
+  assert.deepStrictEqual(htmlRows, [columns, ...products.map(p => columns.map(c => String(p.attributes[c])))]);
   await page.waitForSelector("#preview-modal", { state: "hidden" });
 
   // 8D: Project JSON export
@@ -1015,7 +1020,14 @@ try {
   }
   const jsonParsed = JSON.parse(Buffer.concat(jsonChunks).toString("utf-8"));
   assert(jsonParsed.attributes && jsonParsed.products, "Exported JSON must contain attributes and products");
-  assert(jsonParsed.products[0].attributes.ImportedCol === "ImportedItemValue", "Exported JSON must contain valid project row values");
+  assert.deepStrictEqual(jsonParsed.products, products);
+  assert.strictEqual(jsonParsed.attributes.length, attributes.length);
+  // Import fills defaults for optional settings omitted by the sample.
+  for (const [index, column] of attributes.entries()) {
+    for (const [key, value] of Object.entries(column)) {
+      assert.deepStrictEqual(jsonParsed.attributes[index][key], value);
+    }
+  }
   console.log("✓ Test 8 passed.");
 
   // -------------------------------------------------------------------------
@@ -1149,7 +1161,7 @@ try {
 
   // Verify application state and localStorage remain intact
   const prodsAfterNetErr = await page.evaluate(() => localStorage.getItem("inventory_project") || localStorage.getItem("inventory_products"));
-  assert(prodsAfterNetErr !== null && prodsAfterNetErr.includes("ImportedItemValue"), "Stored products must remain intact after network error");
+  assert.strictEqual(prodsAfterNetErr, validStored, "The project must remain intact after a network error");
 
   await page.unroute("**/api/export/**");
   await page.click("#modal-close-btn");
